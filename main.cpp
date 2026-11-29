@@ -16,8 +16,8 @@ int main(int argc, char* argv[]){
         Quantum_Register q(argc, argv);
 
         //2 Algoritmo
-        q.Hadamard(1);
-        cout << q.Measure() << endl;
+        q.QFT();
+        q.Print_State();
 
     }
     catch(const exception& error){

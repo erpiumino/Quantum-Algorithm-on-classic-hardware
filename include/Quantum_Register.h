@@ -24,4 +24,5 @@ public:
     void QFT();
 
     size_t Measure() const;
+    void   Print_State() const;
 };

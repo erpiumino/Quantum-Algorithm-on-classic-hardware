@@ -71,19 +71,96 @@ void Quantum_Register::Hadamard(size_t target){
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+void Quantum_Register::Phase_Shift(size_t target, double phi) {
+
+    if (target >= n_qubits)
+        throw out_of_range("Indice del qubit non valido");
+
+    const size_t mask = size_t{1} << target;
+    const complex<double> phase = exp(complex<double>(0.0, phi));
+
+    for (size_t i = 0; i < state.size(); ++i) {
+        if (i & mask)
+            state[i] *= phase;
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void Quantum_Register::Controlled_Phase_Shift(size_t control, size_t target, double phi) {
+    
+    if (control >= n_qubits || target >= n_qubits)
+        throw out_of_range("Indice dei qubit non valido");
+    if (control == target)
+        throw invalid_argument("Control e target devono essere qubit diversi");
+
+    const size_t target_mask = size_t{1} << target;
+    const size_t control_mask = size_t{1} << control;
+    const complex<double> phase = exp(complex<double>(0.0, phi));
+
+    for (size_t i = 0; i < state.size(); ++i) {
+        if ((i & control_mask) && (i & target_mask))
+            state[i] *= phase;
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void Quantum_Register::SWAP(size_t q1, size_t q2) {
+
+    if (q1 >= n_qubits || q2 >= n_qubits)
+        throw out_of_range("Indice dei qubit non valido");
+    if (q1==q2)
+        return;
+    
+    const size_t q1_mask = size_t{1} << q1;
+    const size_t q2_mask = size_t{1} << q2;
+
+    for (size_t i = 0; i < state.size(); ++i) {
+        const bool bit1 = i & q1_mask;
+        const bool bit2 = i & q2_mask;
+
+        if (bit1 != bit2) {
+            const size_t j = i ^ q1_mask ^ q2_mask;
+
+            if (i < j)
+                swap(state[i], state[j]);
+        }
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void Quantum_Register::QFT() {
+    for (size_t j = 0; j < n_qubits; ++j) {
+        Hadamard(j);
+
+        for (size_t k = j + 1; k < n_qubits; ++k) {
+            const double phi = M_PI / (size_t{1} << (k - j));
+            Controlled_Phase_Shift(k, j, phi);
+        }
+    }
+
+    for (size_t j = 0; j < n_qubits / 2; ++j) {
+        SWAP(j, n_qubits - 1 - j);
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 size_t Quantum_Register::Measure() const{
 
-    static thread_local std::mt19937_64 rng(
-        std::random_device{}()
+    static thread_local mt19937_64 rng(
+        random_device{}()
     );
 
-    std::uniform_real_distribution<double> dist(0.0, 1.0);
+    uniform_real_distribution<double> dist(0.0, 1.0);
     const double r = dist(rng);
 
     double cumulative = 0.0;
 
-    for (std::size_t i = 0; i < state.size(); ++i) {
-        cumulative += std::norm(state[i]);
+    for (size_t i = 0; i < state.size(); ++i) {
+        cumulative += norm(state[i]);
 
         if (r < cumulative) {
             return i;
@@ -91,4 +168,12 @@ size_t Quantum_Register::Measure() const{
     }
 
     return state.size() - 1;
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void Quantum_Register::Print_State() const {
+    for (size_t i = 0; i < state.size(); ++i) {
+        cout << i << ": " << state[i] << '\n';
+    }
 }
