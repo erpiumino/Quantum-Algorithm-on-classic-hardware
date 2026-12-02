@@ -10,17 +10,39 @@
 
 using namespace std;
 
-Quantum_Register::Quantum_Register(int argc, char* argv[]) : n_max(30), n_qubits(0), state(0){
+Quantum_Register::Quantum_Register(int argc, char* argv[]) : n_max(30), n_qubits(0), n_0(0), state(0), mode("Sequential") {
+
+    if (argc<2 or argc>4)
+        throw invalid_argument("Sintassi invalida. Esempio d'uso:" + string(argv[0]) + " n n0 mode\nLo stato iniziale n0 e la modalità sono opzionali\nValori standard: n0=0, mode=Sequential\nAltre modalità: OpenMP, Cuda");
+    n_qubits = parse_pos(argv[1], "n (numero di qubits)");
     
-    if (argc==2)
-        n_qubits = parse_pos(argv[1], "n (numero di qubits)");
-    else
-        throw invalid_argument("Sintassi invalida. Esempio d'uso:" + string(argv[0]) + "-n");
+    if (argc >= 3 && string(argv[2]) != "0")
+        n_0 = parse_pos(argv[2], "n_0 (stato iniziale)");
+
+    if (argc >= 4) {
+        const string requested_mode = argv[3];
+
+        if (requested_mode == "Sequential" || requested_mode == "sequential")
+            mode = "s";
+        else if (requested_mode == "OpenMP" || requested_mode == "Openmp" || requested_mode == "openmp")
+            mode = "o";
+        else if (requested_mode == "CUDA" || requested_mode == "Cuda" || requested_mode == "cuda")
+            mode = "c";
+
+        else
+            throw invalid_argument("Modalità non riconosciuta: " + requested_mode);
+    }
+
     if (n_qubits > n_max)
-        throw out_of_range("Numero massimo di qubit nel registro raggiunti. Massimo n consigliato: " + n_max);
+        throw out_of_range("Numero massimo di qubit nel registro raggiunti. Massimo n consigliato: " + to_string(n_max));
     
-    state.resize(size_t{1} << n_qubits);
-    state[0] = 1.0;
+    const size_t dimensione = size_t{1} << n_qubits;
+
+    if (n_0 >= dimensione)
+        throw out_of_range("Stato iniziale fuori dal range massimo");
+    
+    state.resize(dimensione);
+    state[n_0] = 1.0;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -132,13 +154,16 @@ void Quantum_Register::SWAP(size_t q1, size_t q2) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void Quantum_Register::QFT() {
-    for (size_t j = 0; j < n_qubits; ++j) {
-        Hadamard(j);
+    const double pi = std::acos(-1.0);
 
+    for (size_t j = n_qubits; j-- > 0;) {
         for (size_t k = j + 1; k < n_qubits; ++k) {
-            const double phi = M_PI / (size_t{1} << (k - j));
+            const double phi = pi / (size_t{1} << (k - j));
+
             Controlled_Phase_Shift(k, j, phi);
         }
+
+        Hadamard(j);
     }
 
     for (size_t j = 0; j < n_qubits / 2; ++j) {

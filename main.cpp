@@ -15,8 +15,18 @@ int main(int argc, char* argv[]){
         //Costruzione Registro e error handling
         Quantum_Register q(argc, argv);
 
-        //2 Algoritmo
-        q.QFT();
+        //Controllo modalità
+        string mode = q.get_mode();
+
+        //QFT in base alla modalità
+        if (mode == "s")
+            q.QFT();
+        else if (mode == "o")
+            q.QFT_OpenMP();
+        else if (mode == "c")
+            q.QFT_CUDA();
+
+        // Stampa stato
         q.Print_State();
 
     }
