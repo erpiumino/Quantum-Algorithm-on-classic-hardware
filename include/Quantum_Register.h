@@ -1,9 +1,9 @@
 #pragma once
 #include <iostream>
+#include <cstddef>
+#include <complex>
 #include <string>
 #include <vector>
-#include <complex>
-#include <cstddef>
 #include <stdexcept>
 
 class Quantum_Register{
@@ -42,4 +42,5 @@ public:
 
     size_t Measure() const;
     void   Print_State() const;
+    const std::vector<std::complex<double>>& get_state() const {return state;}
 };
