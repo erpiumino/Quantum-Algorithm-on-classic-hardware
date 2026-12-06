@@ -9,8 +9,8 @@ df = df[df["time_s"].notna() & (df["time_s"] > 0)].copy()
 group_cols = ["n_qubits", "backend"]
 
 def remove_outliers(group):
-    q1 = group["time_s"].quantile(0.25)
-    q3 = group["time_s"].quantile(0.75)
+    q1 = group["time_s"].quantile(0.3)
+    q3 = group["time_s"].quantile(0.7)
     iqr = q3 - q1
     return group[
         group["time_s"].between(
@@ -48,7 +48,7 @@ for backend in sorted(summary["backend"].unique()):
         label=backend
     )
 
-plt.yscale("log")
+#plt.yscale("log")
 plt.xlabel("Numero di qubit")
 plt.ylabel("Tempo medio (s)")
 plt.title("Benchmark QFT")
