@@ -51,7 +51,7 @@ int main(){
                         q.QFT();
                     else if (method == "OpenMP")
                         q.QFT_OpenMP();
-                    else
+                    else if (method == "CUDA")
                         q.QFT_CUDA();
 
                     const auto end = chrono::steady_clock::now();
@@ -65,6 +65,7 @@ int main(){
             }
         }
     }
+    
     catch (const exception& error){
         cerr << "Benchmark QFT: " << error.what() << '\n';
         return EXIT_FAILURE;
